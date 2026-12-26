@@ -1,6 +1,7 @@
 import { buildOutputPath, execPromise, ProcessingResult } from './helpers';
 import { existsSync } from 'fs';
 import { getSuffixConfig } from './config';
+import { formatCommand } from './formatCommand';
 import { unsupportedFormatResult } from './subtitleFormats';
 
 export async function generateAlassSubtitles(srtPath: string, videoPath: string): Promise<ProcessingResult> {
@@ -19,9 +20,9 @@ export async function generateAlassSubtitles(srtPath: string, videoPath: string)
   }
 
   try {
-    const command = `alass "${videoPath}" "${srtPath}" "${outputPath}"`;
-    console.log(`${new Date().toLocaleString()} Processing: ${command}`);
-    const { stdout, stderr } = await execPromise(command);
+    const args = [videoPath, srtPath, outputPath];
+    console.log(`${new Date().toLocaleString()} Processing: ${formatCommand('alass', args)}`);
+    const { stdout, stderr } = await execPromise('alass', args);
     return {
       success: true,
       message: `Successfully processed: ${outputPath}`,

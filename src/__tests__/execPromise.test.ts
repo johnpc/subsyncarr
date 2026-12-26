@@ -21,26 +21,31 @@ function captureError(promise: Promise<unknown>): Promise<CommandError | undefin
 
 describe('execPromise', () => {
   it('runs the command in a private TMPDIR and removes it on success', async () => {
-    const { stdout } = await execPromise(WRITE_TEMP_FILE);
+    const { stdout } = await execPromise('sh', ['-c', WRITE_TEMP_FILE]);
     expectJobDirRemoved(stdout);
   });
 
   it('removes the private TMPDIR when the command fails', async () => {
-    const error = await captureError(execPromise(`${WRITE_TEMP_FILE} && echo oops >&2 && exit 3`));
+    const error = await captureError(execPromise('sh', ['-c', `${WRITE_TEMP_FILE} && echo oops >&2 && exit 3`]));
 
     expect(error?.code).toBe(3);
     expect(error?.stderr).toBe('oops\n');
     expectJobDirRemoved(error?.stdout);
   });
 
+  it('reports the command when the executable does not exist', async () => {
+    const error = await captureError(execPromise('no-such-engine', ['-i', '/media/a b.srt']));
+    expect(error?.message).toBe('Command failed (spawn no-such-engine ENOENT): no-such-engine -i "/media/a b.srt"');
+  });
+
   it('kills the whole process tree on timeout and removes the private TMPDIR', async () => {
     const scratch = mkdtempSync(join(tmpdir(), 'exec-test-'));
     const pidFile = join(scratch, 'grandchild.pid');
-    // The backgrounded sleep mimics a long-running sync tool spawned by the shell.
+    // The backgrounded sleep mimics a long-running sync tool started by an engine.
     const command = `${WRITE_TEMP_FILE} && sleep 30 & echo $! > "${pidFile}"; wait`;
 
     try {
-      const error = await captureError(execPromise(command, 300));
+      const error = await captureError(execPromise('sh', ['-c', command], 300));
 
       expect(error?.message).toMatch(/^Timed out after 0.3s/);
       expectJobDirRemoved(error?.stdout);
