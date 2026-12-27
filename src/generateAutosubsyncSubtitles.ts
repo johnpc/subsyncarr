@@ -1,6 +1,7 @@
 import { buildOutputPath, execPromise, ProcessingResult } from './helpers';
 import { existsSync } from 'fs';
 import { getSuffixConfig } from './config';
+import { formatCommand } from './formatCommand';
 import { unsupportedFormatResult } from './subtitleFormats';
 
 export async function generateAutosubsyncSubtitles(srtPath: string, videoPath: string): Promise<ProcessingResult> {
@@ -19,9 +20,9 @@ export async function generateAutosubsyncSubtitles(srtPath: string, videoPath: s
   }
 
   try {
-    const command = `autosubsync "${videoPath}" "${srtPath}" "${outputPath}"`;
-    console.log(`${new Date().toLocaleString()} Processing: ${command}`);
-    const { stdout, stderr } = await execPromise(command);
+    const args = [videoPath, srtPath, outputPath];
+    console.log(`${new Date().toLocaleString()} Processing: ${formatCommand('autosubsync', args)}`);
+    const { stdout, stderr } = await execPromise('autosubsync', args);
     return {
       success: true,
       message: `Successfully processed: ${outputPath}`,

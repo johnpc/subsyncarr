@@ -1,6 +1,7 @@
 import { buildOutputPath, execPromise, ProcessingResult } from './helpers';
 import { existsSync } from 'fs';
 import { getSuffixConfig } from './config';
+import { formatCommand } from './formatCommand';
 import { unsupportedFormatResult } from './subtitleFormats';
 
 export async function generateFfsubsyncSubtitles(srtPath: string, videoPath: string): Promise<ProcessingResult> {
@@ -20,9 +21,9 @@ export async function generateFfsubsyncSubtitles(srtPath: string, videoPath: str
   }
 
   try {
-    const command = `ffsubsync "${videoPath}" -i "${srtPath}" -o "${outputPath}"`;
-    console.log(`${new Date().toLocaleString()} Processing: ${command}`);
-    const { stdout, stderr } = await execPromise(command);
+    const args = [videoPath, '-i', srtPath, '-o', outputPath];
+    console.log(`${new Date().toLocaleString()} Processing: ${formatCommand('ffsubsync', args)}`);
+    const { stdout, stderr } = await execPromise('ffsubsync', args);
     return {
       success: true,
       message: `Successfully processed: ${outputPath}`,
